@@ -5,7 +5,7 @@
 
 ---
 
-## 1. Aktif Bileşen Envanteri (6 Kablaj Grubu — Toplam 2.700 Kalem)
+## 1. Aktif Bileşen Envanteri (8 Kablaj Grubu — Toplam 2.781 Kalem)
 
 | Item Group | Aktif Kalem Sayısı | Kapsam ve Baskın İçerik |
 |---|---:|---|
@@ -13,9 +13,11 @@
 | `110-Connector` | 720 | ~643 konnektör gövdesi + ~55 aksesuar (`TPA / Soket Kilidi`, `Cover`, `Kör Tapa`) + tekil RAST/diğer parçalar |
 | `120-IDC Connector` | 278 | IDC konnektörler (ağırlıklı `RAST 5` ve `RAST 2.5` aileleri) |
 | `150-Terminals` | 613 | Faston/Blade, Ring/Fork/Ferrule, UMNL/MNL, Molex Micro-Fit/Mini-Fit, JPT/Timer, MCP, Bosch BDK, JST, Splice'lar |
+| `180-Seals` | 26 | Tekli tel contaları (SWS: `828904-1`, `828905-1`, `1355437-1/2`, `281934-2`, `BDK2.8`), kör tapalar (`828922-1`) ve `180–250°C` kauçuk contalar |
+| `190-Connection Systems` | 55 | `RAST 5` vidalı klemensler (`3614` serisi, 23 kalem), DIN ray klemensleri (`Phoenix PT/ST`, `Wieland`, `Wago`, 14 kalem) ve köprü/kapak aksesuarları (18 kalem) |
 | `340-Tube, Sleeve, Hose` | 234 | Koruge spiral borular (`MONO-FLEX ID/AD`), 3:1 iç yapışkanlı daralan makaronlar (`DM Ø4,8..Ø19mm`) |
 | `520-Grommets & Rubber` | 110 | Silikon tel contaları (grommet), O-ring ve sızdırmazlık elemanları |
-| **Toplam (6 Ana Grup)** | **2.700** | |
+| **Toplam (8 Ana Grup)** | **2.781** | |
 
 Ek olarak `Kesme Yarı Mamulleri` grubunda **2.122** kesme kablo varyantı mevcuttur; bu varyantlar `KABLO KODU`, `1.TARAF`, `2.TARAF`, `DOPPEL TARAF`, `KABLO UZUNLUĞU (mm)` alanlarıyla gerçek üretimdeki kablo-terminal eşleşmelerini taşımaktadır.
 
@@ -46,6 +48,22 @@ Ek olarak `Kesme Yarı Mamulleri` grubunda **2.122** kesme kablo varyantı mevcu
 - **Alt Tipler:** Konnektör Gövdesi (`Connector Housing`, ~643), Doğrudan IDC Konnektör (`IDC Connector`, 300 — özellikle `RAST 5` ve `RAST 2.5` [223+]), Konnektör Aksesuarı (`TPA / Soket Kilidi / Cover / Kör Tapa`, ~55).
 - **Pin Sayıları:** En yoğun `2P` (87), `3P` (76), `4P` (51), `5P` (29), `6P` (22), `1P` (19), `12P` (15), `8P` (12), `7P` (12), `9P` (9), `10P` (6), `15P` (3).
 
+### 2.4 `190-Connection Systems` (55 Kalem)
+Bu grup tek tip parça değildir; üç net alt kategoriden oluşur:
+1. **`RAST 5` Vidalı Klemensler (`3614` serisi — 23 kalem):** Örn. `3614 02 F70 K06 M08 RAST 5 KLEMENS`, `3614 04 ...`, `3614 06 ...`. `120-IDC Connector` grubundaki `3623` IDC serisinden farklı olarak **vidalı sıkma (`Screw_Clamp`)** prensibiyle çalışır; çıplak tel veya yüksüklü (ferrule) tel alır.
+2. **DIN Ray Klemensleri (14 kalem):**
+   - **Phoenix Contact:** `3209510 PT 2,5`, `3209523 PT 2,5 BU`, `3209536 PT 2,5 PE` (`Push-In` yaylı), `3211861 PT 4-HESI` (sigortalı), `3036136 ST 10-PE` (yaylı toprak).
+   - **Wieland (`selos` / `fasis`):** `56.703.0055.0` (gri `2.5 mm²`), `56.703.0055.6` (mavi), `56.703.9055.0` (sarı-yeşil PE), `56.704.5155.0` (4P 32A).
+   - **Wago:** `260154 4 WAY TERMINAL BLOCK`.
+3. **Klemens Aksesuarları (18 kalem):**
+   - Geçmeli köprüler (`FBS 2-5`, `FBS 3-5`, `3036877` [5.2 mm adım], `FBS 2-8` [8.2 mm adım], `99.010/020/021/023`, `260-402`).
+   - Sonlandırma kapakları (`3030417 D-ST 2,5`, `3030420 D-ST 4`), DIN ray durdurucu (`Z5.523.9453.0`), sigorta kolu (`Z1.298.1053.0`), markör (`M1.997.2100.0`).
+
+### 2.5 `180-Seals` (26 Kalem)
+- **Tekli Tel Contaları (SWS):** `828904-1`, `828905-1` (5 mm hole), `963530-1`, `964971-1`, `964972-1`, `SEAL SWS BDK2.8 BU 1.2-2.1MM`, `1355437-1` (`MCP 9.5`, `4.6–5.2 mm` / `6 mm²`), `1355437-2` (`MCP 9.5`, `5.8–6.6 mm` / `10 mm²`), `281934-2` (`Superseal 1.5`).
+- **Kör Tapalar (Blind Plugs):** `828922-1`, `963531-1`, `770377-1` (UMNL II keying plug), `020 320/314 663 0 CODE-CLIPSE KOR TAPA`.
+- **Yüksek Sıcaklık Kauçuk Contalar:** `230 10335002/05/06 QU 180° / 200° / 225-250° KAUCUK CONTA`.
+
 ---
 
 ## 3. Gerçek Üretim Eşleşmeleri (`tabItem Variant Attribute` Top 10 Örüntü)
@@ -72,5 +90,7 @@ Kesme yarı mamullerindeki gerçek `KABLO KODU` ↔ `1.TARAF` / `2.TARAF` kullan
 1. **`Item` Bayrakları Boş:** `custom_kablo` yalnızca 3 kalemde, `custom_terminal` yalnızca 1 kalemde işaretlidir. Mevcut stok kartlarını `bom_system_design` içine alırken karar kaynağı `item_group` + oluşturulacak Spec dokümanları olmalıdır.
 2. **Karışık Grup İçerikleri:**
    - `110-Connector` grubu konnektör gövdeleri dışında `TPA/Soket Kilidi`, `Cover`, `Kör Tapa` aksesuarlarını ve istisnai olarak terminal kodlarını (`TERMINAL 50212-8000`) barındırmaktadır (`Connector Spec.sub_role` alanı ile ayrılmalıdır).
+   - `190-Connection Systems` grubu hem `RAST 5` vidalı klemensleri (`3614`) ve DIN ray klemenslerini (`PT 2,5`, `56.703`), hem de geçmeli köprü/sonlandırma kapağı aksesuarlarını (`FBS`, `D-ST`, `Z5`) birlikte içerir.
+   - `180-Seals` grubunda az sayıda izoleli yüzük/pabuç (`RSH Ø4,0/0,5-1`, `JST VDADF`) bulunmaktadır; sınıflandırma Spec üzerinden yapılmalıdır.
    - `150-Terminals` grubu hem konnektör kontaklarını, hem serbest uç pabuç/yüksükleri, hem de `Splice` parçalarını (`34130 Parallel Splice`) içermektedir (`Terminal Spec.role_scope` alanı ile ayrılmalıdır).
 3. **BOM Satır Yapısı:** Mevcut `BOM Item` kayıtlarında (`BOM-40.06.673-003` örneği) aynı kablo farklı kesim boyları için ayrı satırlar halinde açılmış ve `custom_kablo_no`/`custom_buradan` alanları çoğunlukla boş bırakılmıştır. Yeni sistem bu dağınıklığı `BOM Build` + deterministik bağlantı grafı ile ortadan kaldıracaktır.
