@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "version": "1.0",
+    "generated_on": "2026-12-14",
+    "sources": [
+      "old.kta-endustri.com.tr (100-Wires & Cables, 745 active items)",
+      "UL 758 / AWM, EN 50525, DIN VDE 0285, ISO 6722, IEC 60228 reference tables"
+    ],
+    "notes": [
+      "Extends cable_seed_dataset_v0_1.json concepts with AWG-to-mm2 conversion, single-core vs multi-core structure, and outer insulation diameter (OD mm) bands needed for terminal and seal matching."
+    ]
+  },
+  "awg_to_mm2": [
+    {"awg": "32", "nominal_mm2": 0.032, "iec_nearest_mm2": 0.05},
+    {"awg": "30", "nominal_mm2": 0.051, "iec_nearest_mm2": 0.05},
+    {"awg": "28", "nominal_mm2": 0.081, "iec_nearest_mm2": 0.08},
+    {"awg": "26", "nominal_mm2": 0.129, "iec_nearest_mm2": 0.14},
+    {"awg": "24", "nominal_mm2": 0.205, "iec_nearest_mm2": 0.22},
+    {"awg": "22", "nominal_mm2": 0.326, "iec_nearest_mm2": 0.34},
+    {"awg": "20", "nominal_mm2": 0.518, "iec_nearest_mm2": 0.50},
+    {"awg": "18", "nominal_mm2": 0.823, "iec_nearest_mm2": 0.75},
+    {"awg": "16", "nominal_mm2": 1.310, "iec_nearest_mm2": 1.50},
+    {"awg": "14", "nominal_mm2": 2.080, "iec_nearest_mm2": 2.50},
+    {"awg": "12", "nominal_mm2": 3.310, "iec_nearest_mm2": 4.00},
+    {"awg": "10", "nominal_mm2": 5.260, "iec_nearest_mm2": 6.00},
+    {"awg": "8", "nominal_mm2": 8.370, "iec_nearest_mm2": 10.00},
+    {"awg": "6", "nominal_mm2": 13.300, "iec_nearest_mm2": 16.00},
+    {"awg": "4", "nominal_mm2": 21.150, "iec_nearest_mm2": 25.00},
+    {"awg": "2", "nominal_mm2": 33.620, "iec_nearest_mm2": 35.00}
+  ],
+  "standards": [
+    {"standard_code": "UL", "domain": "industrial_appliance", "description": "Underwriters Laboratories AWM (UL 758)"},
+    {"standard_code": "EN_50525", "domain": "eu_harmonized", "description": "European Harmonized Flexible & Building Cables (H03/H05/H07)"},
+    {"standard_code": "IEC", "domain": "energy_control", "description": "International Electrotechnical Commission"},
+    {"standard_code": "VDE", "domain": "eu_machine", "description": "German VDE Control & Silicone Cables (LiYY, LiYCY, SiF)"},
+    {"standard_code": "ISO_6722", "domain": "automotive", "description": "Road vehicles 60V/600V single-core thin-wall cables (FLRY)"},
+    {"standard_code": "SAE", "domain": "automotive", "description": "Society of Automotive Engineers"},
+    {"standard_code": "TIA_EIA", "domain": "data", "description": "Structured Ethernet Cabling (Cat5e/Cat6)"},
+    {"standard_code": "PROFINET", "domain": "industrial_ethernet", "description": "PROFINET 4-core industrial Ethernet cabling"}
+  ],
+  "series": [
+    {"standard": "UL", "series_code": "UL_1569", "label": "UL AWM Style 1569", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -20, "temp_max_c": 105, "voltage_v": 300, "conductor_class": "tinned_or_bare_stranded", "od_group": "UL_1569_1007_PVC", "notes": "KTA #1 most common hook-up wire (97 items); PVC 105C 300V"},
+    {"standard": "UL", "series_code": "UL_1015", "label": "UL AWM Style 1015", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -20, "temp_max_c": 105, "voltage_v": 600, "conductor_class": "stranded", "od_group": "UL_1015_THICK_PVC", "notes": "Thick-wall 600V PVC hook-up wire (70 items in KTA)"},
+    {"standard": "UL", "series_code": "UL_1007", "label": "UL AWM Style 1007", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -20, "temp_max_c": 80, "voltage_v": 300, "conductor_class": "stranded", "od_group": "UL_1569_1007_PVC", "notes": "Standard 80C 300V hook-up wire"},
+    {"standard": "UL", "series_code": "UL_1061", "label": "UL AWM Style 1061", "cable_structure": "single_core", "insulation": "SR-PVC", "jacket": "none", "temp_min_c": -20, "temp_max_c": 80, "voltage_v": 300, "conductor_class": "stranded", "od_group": "ISO_6722_THIN_WALL", "notes": "Semi-rigid thin-wall PVC hook-up wire"},
+    {"standard": "UL", "series_code": "UL_3266", "label": "UL AWM Style 3266", "cable_structure": "single_core", "insulation": "XLPE", "jacket": "none", "temp_min_c": -40, "temp_max_c": 125, "voltage_v": 300, "conductor_class": "tinned_stranded", "od_group": "UL_1569_1007_PVC", "notes": "125C irradiated XLPE appliance hook-up wire"},
+    {"standard": "UL", "series_code": "UL_3321", "label": "UL AWM Style 3321", "cable_structure": "single_core", "insulation": "XLPE", "jacket": "none", "temp_min_c": -40, "temp_max_c": 150, "voltage_v": 600, "conductor_class": "tinned_stranded", "od_group": "UL_1015_THICK_PVC", "notes": "150C motor & appliance lead wire"},
+    {"standard": "UL", "series_code": "UL_3135", "label": "UL AWM Style 3135", "cable_structure": "single_core", "insulation": "Silicone", "jacket": "none", "temp_min_c": -60, "temp_max_c": 200, "voltage_v": 600, "conductor_class": "tinned_or_nickel_stranded", "od_group": "SIF_SILICONE_180", "notes": "200C high-temp silicone hook-up wire"},
+    {"standard": "UL", "series_code": "UL_2464", "label": "UL AWM Style 2464", "cable_structure": "multi_core", "insulation": "SR-PVC", "jacket": "PVC", "temp_min_c": -20, "temp_max_c": 80, "voltage_v": 300, "conductor_class": "tinned_stranded", "od_group": null, "notes": "Multi-conductor shielded/unshielded control cable (24 items in KTA)"},
+    {"standard": "EN_50525", "series_code": "H05V_K", "label": "H05V-K (EN 50525-2-31)", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -5, "temp_max_c": 70, "voltage_v": 500, "conductor_class": "class_5_flexible", "od_group": "H05V_K_PVC", "notes": "European 300/500V fine-wire PVC control wire"},
+    {"standard": "EN_50525", "series_code": "H05V2_K", "label": "H05V2-K (90C/105C)", "cable_structure": "single_core", "insulation": "PVC_90_105", "jacket": "none", "temp_min_c": -5, "temp_max_c": 105, "voltage_v": 500, "conductor_class": "class_5_flexible", "od_group": "H05V_K_PVC", "notes": "Heat-resistant H05V2-K (76 H05V/V2 items in KTA)"},
+    {"standard": "EN_50525", "series_code": "H07V_K", "label": "H07V-K (450/750V)", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -5, "temp_max_c": 70, "voltage_v": 750, "conductor_class": "class_5_flexible", "od_group": "H07V_K_PVC", "notes": "Heavy-wall 450/750V flexible wire (>=1.5 mm2)"},
+    {"standard": "EN_50525", "series_code": "H07V2_K", "label": "H07V2-K (90C/105C)", "cable_structure": "single_core", "insulation": "PVC_90_105", "jacket": "none", "temp_min_c": -5, "temp_max_c": 105, "voltage_v": 750, "conductor_class": "class_5_flexible", "od_group": "H07V_K_PVC", "notes": "Heat-resistant 450/750V flexible wire"},
+    {"standard": "EN_50525", "series_code": "H03VV_F", "label": "H03VV-F / H03V2V2-F", "cable_structure": "multi_core", "insulation": "PVC", "jacket": "PVC", "temp_min_c": -5, "temp_max_c": 90, "voltage_v": 300, "conductor_class": "class_5_flexible", "od_group": null, "notes": "Light-duty multi-core PVC appliance cord (0.5-0.75 mm2)"},
+    {"standard": "EN_50525", "series_code": "H05VV_F", "label": "H05VV-F / H05V2V2-F", "cable_structure": "multi_core", "insulation": "PVC", "jacket": "PVC", "temp_min_c": -5, "temp_max_c": 90, "voltage_v": 500, "conductor_class": "class_5_flexible", "od_group": null, "notes": "Medium-duty multi-core PVC power cord (0.75-2.5 mm2)"},
+    {"standard": "EN_50525", "series_code": "H05RN_F", "label": "H05RN-F / H07RN-F", "cable_structure": "multi_core", "insulation": "EPR", "jacket": "PCP_Rubber", "temp_min_c": -25, "temp_max_c": 60, "voltage_v": 750, "conductor_class": "class_5_flexible", "od_group": null, "notes": "Oil-resistant rubber flexible multi-core cable"},
+    {"standard": "VDE", "series_code": "LIYW", "label": "LiYW Tinned Hook-up Wire", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -30, "temp_max_c": 105, "voltage_v": 300, "conductor_class": "tinned_flexible", "od_group": "H05V_K_PVC", "notes": "Tinned flexible hook-up wire for 0.25-0.5 mm2 IDC/connector crimps"},
+    {"standard": "VDE", "series_code": "SIF", "label": "SiF Silicone 180C", "cable_structure": "single_core", "insulation": "Silicone", "jacket": "none", "temp_min_c": -60, "temp_max_c": 180, "voltage_v": 500, "conductor_class": "tinned_class_5", "od_group": "SIF_SILICONE_180", "notes": "High-temp silicone single-core (17 items in KTA; requires Ni/Ag terminal >=180C)"},
+    {"standard": "VDE", "series_code": "FEP_200", "label": "FEP / PTFE 200C", "cable_structure": "single_core", "insulation": "FEP", "jacket": "none", "temp_min_c": -65, "temp_max_c": 200, "voltage_v": 600, "conductor_class": "silver_or_nickel_plated", "od_group": "ISO_6722_THIN_WALL", "notes": "Thin-wall fluoropolymer 200C wire"},
+    {"standard": "VDE", "series_code": "LIYY", "label": "LiYY Control Cable", "cable_structure": "multi_core", "insulation": "PVC", "jacket": "PVC", "temp_min_c": -5, "temp_max_c": 80, "voltage_v": 300, "conductor_class": "class_5_flexible", "od_group": null, "notes": "Unshielded DIN 47100 multi-core signal cable"},
+    {"standard": "VDE", "series_code": "LIYCY", "label": "LiYCY Shielded Control", "cable_structure": "multi_core", "insulation": "PVC", "jacket": "PVC", "temp_min_c": -5, "temp_max_c": 80, "voltage_v": 300, "conductor_class": "class_5_flexible", "od_group": null, "notes": "Braided shielded DIN 47100 control cable"},
+    {"standard": "VDE", "series_code": "YSLY_JZ", "label": "YSLY-JZ / OLFLEX Control", "cable_structure": "multi_core", "insulation": "PVC", "jacket": "PVC", "temp_min_c": -5, "temp_max_c": 80, "voltage_v": 500, "conductor_class": "class_5_flexible", "od_group": null, "notes": "Numbered black cores + GNYE control cable (BLACK_NUMBERED)"},
+    {"standard": "ISO_6722", "series_code": "FLRY_A", "label": "FLRY-A Thin-Wall Symmetric", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -40, "temp_max_c": 105, "voltage_v": 60, "conductor_class": "automotive_concentric", "od_group": "ISO_6722_THIN_WALL", "notes": "Automotive thin-wall low-voltage cable"},
+    {"standard": "ISO_6722", "series_code": "FLRY_B", "label": "FLRY-B Thin-Wall Asymmetric", "cable_structure": "single_core", "insulation": "PVC", "jacket": "none", "temp_min_c": -40, "temp_max_c": 105, "voltage_v": 60, "conductor_class": "automotive_asymmetric", "od_group": "ISO_6722_THIN_WALL", "notes": "Automotive thin-wall flexible cable (matches SWS wire seals)"},
+    {"standard": "IEC", "series_code": "FLAT_RIBBON_127", "label": "1.27mm Pitch Flat Ribbon", "cable_structure": "flat_ribbon", "insulation": "PVC", "jacket": "none", "temp_min_c": -20, "temp_max_c": 105, "voltage_v": 300, "conductor_class": "tinned_stranded", "od_group": null, "notes": "IDC flat ribbon cable (AWG28 / 1.27mm pitch)"},
+    {"standard": "TIA_EIA", "series_code": "CAT6", "label": "Category 6 Ethernet", "cable_structure": "multi_core", "insulation": "PE", "jacket": "LSZH", "temp_min_c": -20, "temp_max_c": 60, "voltage_v": 48, "conductor_class": "class_2_or_5", "od_group": null, "notes": "4-pair twisted Ethernet cable"}
+  ],
+  "typical_od_mm_table": {
+    "ISO_6722_THIN_WALL": {
+      "0.14": {"od_min_mm": 0.90, "od_nom_mm": 1.00, "od_max_mm": 1.05},
+      "0.22": {"od_min_mm": 1.10, "od_nom_mm": 1.15, "od_max_mm": 1.25},
+      "0.35": {"od_min_mm": 1.20, "od_nom_mm": 1.30, "od_max_mm": 1.40},
+      "0.50": {"od_min_mm": 1.40, "od_nom_mm": 1.50, "od_max_mm": 1.60},
+      "0.75": {"od_min_mm": 1.70, "od_nom_mm": 1.80, "od_max_mm": 1.90},
+      "1.00": {"od_min_mm": 1.90, "od_nom_mm": 2.00, "od_max_mm": 2.10},
+      "1.50": {"od_min_mm": 2.20, "od_nom_mm": 2.30, "od_max_mm": 2.40},
+      "2.50": {"od_min_mm": 2.70, "od_nom_mm": 2.85, "od_max_mm": 3.00},
+      "4.00": {"od_min_mm": 3.40, "od_nom_mm": 3.55, "od_max_mm": 3.70},
+      "6.00": {"od_min_mm": 4.00, "od_nom_mm": 4.15, "od_max_mm": 4.30}
+    },
+    "UL_1569_1007_PVC": {
+      "0.14": {"od_min_mm": 1.20, "od_nom_mm": 1.30, "od_max_mm": 1.40, "awg": "26"},
+      "0.22": {"od_min_mm": 1.35, "od_nom_mm": 1.45, "od_max_mm": 1.55, "awg": "24"},
+      "0.34": {"od_min_mm": 1.50, "od_nom_mm": 1.60, "od_max_mm": 1.72, "awg": "22"},
+      "0.50": {"od_min_mm": 1.70, "od_nom_mm": 1.80, "od_max_mm": 1.95, "awg": "20"},
+      "0.75": {"od_min_mm": 1.95, "od_nom_mm": 2.10, "od_max_mm": 2.25, "awg": "18"},
+      "1.50": {"od_min_mm": 2.25, "od_nom_mm": 2.40, "od_max_mm": 2.60, "awg": "16"},
+      "2.50": {"od_min_mm": 2.65, "od_nom_mm": 2.85, "od_max_mm": 3.10, "awg": "14"}
+    },
+    "UL_1015_THICK_PVC": {
+      "0.34": {"od_min_mm": 2.25, "od_nom_mm": 2.40, "od_max_mm": 2.55, "awg": "22"},
+      "0.50": {"od_min_mm": 2.45, "od_nom_mm": 2.60, "od_max_mm": 2.75, "awg": "20"},
+      "0.75": {"od_min_mm": 2.70, "od_nom_mm": 2.85, "od_max_mm": 3.05, "awg": "18"},
+      "1.50": {"od_min_mm": 3.00, "od_nom_mm": 3.15, "od_max_mm": 3.35, "awg": "16"},
+      "2.50": {"od_min_mm": 3.40, "od_nom_mm": 3.55, "od_max_mm": 3.75, "awg": "14"},
+      "4.00": {"od_min_mm": 3.90, "od_nom_mm": 4.05, "od_max_mm": 4.25, "awg": "12"},
+      "6.00": {"od_min_mm": 4.45, "od_nom_mm": 4.65, "od_max_mm": 4.85, "awg": "10"}
+    },
+    "H05V_K_PVC": {
+      "0.35": {"od_min_mm": 1.70, "od_nom_mm": 1.90, "od_max_mm": 2.10},
+      "0.50": {"od_min_mm": 2.10, "od_nom_mm": 2.30, "od_max_mm": 2.50},
+      "0.75": {"od_min_mm": 2.20, "od_nom_mm": 2.45, "od_max_mm": 2.70},
+      "1.00": {"od_min_mm": 2.40, "od_nom_mm": 2.60, "od_max_mm": 2.80}
+    },
+    "H07V_K_PVC": {
+      "1.50": {"od_min_mm": 2.80, "od_nom_mm": 3.10, "od_max_mm": 3.40},
+      "2.50": {"od_min_mm": 3.40, "od_nom_mm": 3.75, "od_max_mm": 4.10},
+      "4.00": {"od_min_mm": 3.90, "od_nom_mm": 4.35, "od_max_mm": 4.80},
+      "6.00": {"od_min_mm": 4.40, "od_nom_mm": 4.85, "od_max_mm": 5.30}
+    },
+    "SIF_SILICONE_180": {
+      "0.50": {"od_min_mm": 2.10, "od_nom_mm": 2.20, "od_max_mm": 2.35},
+      "0.75": {"od_min_mm": 2.35, "od_nom_mm": 2.45, "od_max_mm": 2.60},
+      "1.00": {"od_min_mm": 2.50, "od_nom_mm": 2.65, "od_max_mm": 2.80},
+      "1.50": {"od_min_mm": 2.80, "od_nom_mm": 2.95, "od_max_mm": 3.15},
+      "2.50": {"od_min_mm": 3.40, "od_nom_mm": 3.55, "od_max_mm": 3.75}
+    }
+  },
+  "single_core_color_rules": {
+    "applies_when": "core_count == 1",
+    "mechanism": "Direct single_core_color (+ optional single_core_stripe) on Cable Specification rather than multi-core Color Sequence table",
+    "examples": ["UL-1569 AWG22 WH", "FLRY-B 0.75 GNYE", "SIF AWG20 RD"]
+  }
+}
