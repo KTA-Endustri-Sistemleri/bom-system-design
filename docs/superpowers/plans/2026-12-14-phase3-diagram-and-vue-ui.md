@@ -165,8 +165,8 @@ git commit -m "feat: add Graphviz SVG/PNG renderer, File attachment, and generat
 
 - [ ] **Step 2: Create `types/bom.ts`, `api/client.ts`, shell `App.vue`, `main.ts`, and update `bom_creator.js`**
 
-- Define interfaces matching Phase 1 & Phase 2 JSON responses (`ItemSearchHit`, `ItemSpecResponse`, `BOMBuild`, `BOMBuildNode`, `BOMBuildConnection`, `ValidationReport`, `GenerateBOMResponse`, `GenerateDiagramResponse`).
-- Implement `api/client.ts` wrapping `window.frappe.call` with Promise error extraction from `_server_messages` / `exc`.
+- Define interfaces matching Phase 1 & Phase 2 JSON responses (`ItemSearchHit`, `ItemSpecResponse`, `BOMBuild`, `BOMBuildNode`, `BOMBuildConnection`, `ValidationReport`, `GenerateBOMResponse`, `GenerateDiagramResponse`), including `contact_system`, `role_scope`, `termination_mode`, `accepted_contact_systems`, `outer_diameter_mm`, `awg_size`, `plating`, `max_temp_c`, `strip_length_mm`, `double_crimp_allowed`, and `crimp_group_id`.
+- Implement `api/client.ts` wrapping `window.frappe.call` with Promise error extraction from `_server_messages` / `exc`, including `getCompatibleTerminals(connectorItem, cableItem?)`.
 - Update `page/bom_creator/bom_creator.js`: load CSS `/assets/bom_system_design/dist/bom_creator/bom_creator.css` and JS `/assets/bom_system_design/dist/bom_creator/bom_creator.iife.js` via `frappe.require`, support route options/query param `?build=...`, and call `window.BomCreator.mount("#bom-creator-app", buildName)`.
 
 - [ ] **Step 3: Install frontend dependencies, typecheck, build, and rebuild bench assets**
@@ -196,7 +196,7 @@ git commit -m "feat: setup Vite + Vue 3 pipeline and mount in bom-creator Desk p
 - Modify: `frontend/src/App.vue`
 
 **Interfaces:**
-- Consumes: `api/client.ts` (`listBuilds`, `getBuild`, `searchItems`, `getItemSpec`)
+- Consumes: `api/client.ts` (`listBuilds`, `getBuild`, `searchItems`, `getItemSpec`, `getCompatibleTerminals`)
 - Produces: Emits state updates to `App.vue` for `nodes`, `connections`, `target_item`, `notes`, and actions `save`, `release`, `clone`, `selectBuild`, `createBuild`.
 
 - [ ] **Step 1: Implement `BuildHeader.vue`**
@@ -207,12 +207,15 @@ git commit -m "feat: setup Vite + Vue 3 pipeline and mount in bom-creator Desk p
 
 - Role filter tabs (`Connector`, `Cable`, `Terminal`) + live `searchItems(role, query)` picker.
 - Adding a node auto-generates next unique `node_id` (`X1, X2...` for Connector, `W1, W2...` for Cable, `T1, T2...` for Terminal) and caches its `getItemSpec` response.
-- Selected node detail panel displays Spec summary (pin count & labels, cable series/cross-section/cores with color swatches, terminal gauge range) and Overrides form (`length_m`, `qty`, `default_terminal_node` selector from current Terminal nodes, plus raw `overrides_json` extra properties).
+- Selected node detail panel displays Spec summary (pin count & labels, `termination_mode`, `accepted_contact_systems`, cable series/cross-section/`AWG`/`OD mm`/cores with color swatches, terminal `contact_system`/gauge/`OD`/plating/`max_temp_c`/`strip_length_mm`) and Overrides form (`length_m`, `qty`, `default_terminal_node` selector from current Terminal nodes, plus raw `overrides_json` extra properties).
 
 - [ ] **Step 3: Implement `ConnectionsStep.vue` (Issue #24)**
 
-- Table editor with columns: `From Node`, `From Pin`, `From Terminal`, `Via Cable`, `Via Core`, `To Node`, `To Pin`, `To Terminal`, `Signal`, `Net ID`, `Status`, `Remove`.
-- Selecting `from_node`/`to_node` populates pin dropdown from Connector `pin_labels` (disabling pins matching `nc_label_value`, defaulting to pin `1` for Terminal nodes) and auto-fills `from_terminal`/`to_terminal` from the Connector node's `default_terminal_node` when empty.
+- Table editor with columns: `From Node`, `From Pin`, `From Terminal`, `Via Cable`, `Via Core`, `To Node`, `To Pin`, `To Terminal`, `Crimp Group (Doppel)`, `Signal`, `Net ID`, `Status`, `Remove`.
+- Selecting `from_node`/`to_node` populates pin dropdown from Connector `pin_labels` (disabling pins matching `nc_label_value`, defaulting to pin `1` for Terminal nodes) and adapts terminal selection to `termination_mode`:
+  - `IDC_Direct` (`RAST 5`/`2.5`): terminal selector disabled with `"IDC (Direkt)"` badge.
+  - `Crimp_Terminal`: filtered to build Terminal nodes compatible with `accepted_contact_systems` & `cavity_gender` (auto-filling `default_terminal_node` when empty).
+  - `Screw_Clamp` / `Push_In_Spring` (`190-Connection Systems`): filtered to `role_scope === "ferrule"` (or blank for bare wire).
 - Selecting `via_cable` populates `via_core` dropdown with colored hex swatch + `core_no` + `marking` (plus `SHIELD` if `has_shield === 1`).
 - Displays live client-side + server `validation.errors`/`warnings` badges per connection row.
 
@@ -254,9 +257,9 @@ git commit -m "feat: add Vue BuildHeader, NodesStep, and ConnectionsStep editors
 - [ ] **Step 2: Write the end-to-end API integration test**
 
 Create `bom_system_design/tests/test_e2e_workflow.py` (`test_full_harness_lifecycle_from_seed_to_clone`):
-1. Ensure `import_cable_seed()` loaded.
-2. Create `Connector Spec` (2 pins, pin 2 labeled `N/C`), `Terminal Spec` (`0.14..1.0 mm²`, `heatshrink_required=1`), `Cable Specification` (`UL`, `AWM_2464`, `0.25 mm²`, `6` cores), and target `Item`.
-3. `save_build` → assert `R01`, `status == "Draft"`; `validate_build` → assert `valid is True`.
+1. Ensure `import_cable_seed()` loaded (incl. `Contact System` and KTA series).
+2. Create a `Crimp_Terminal` `Connector Spec` (`Micro-Fit 3.0`, 2 pins, pin 2 = `N/C`), an `IDC_Direct` `Connector Spec` (`RAST 5`, 2 pins), a `Terminal Spec` (`MOLEX_MICROFIT_30`, `0.14..0.52 mm²`, `OD 1.2..1.85 mm`, `Au`, `heatshrink_required=1`), a `Cable Specification` (`UL`, `UL_1569`, `0.22 mm²`/`AWG24`, `OD 1.45 mm`, `single_core_color="WH"`), and target `Item`.
+3. `save_build` → assert `R01`, `status == "Draft"`; `validate_build` → assert `valid is True` across both `Crimp_Terminal` and `IDC_Direct` ends.
 4. `generate_bom` → assert ERPNext Draft `BOM` created with exact connector/cable/terminal/heatshrink quantities.
 5. `generate_diagram` → assert `dot_generated is True` and `diagram_dot` saved.
 6. `release_build` → assert `status == "Released"` and subsequent edits raise `frappe.ValidationError`.

@@ -1,20 +1,21 @@
-# Active Context: BOM Creator
+# Active Context: BOM System Design
 
 ## Current Status
-We are in the initial setup phase. The project vision and technical specifications have been defined in `brief.md`.
+Architecture design, KTA real-catalog extraction, 4-set compatibility rules, and 3-phase TDD implementation plans are complete and committed under `docs/`. **No implementation code has been written yet** (awaiting user decision to start Phase 1).
 
-## Current Focus
-- Establishing the rule-driven Cable Configuration & Core Identification System.
-- Preparing for the implementation of core DocTypes with validation rules and auto-generation logic.
-- Finalizing the naming series strategy for BOM Builds.
+## Key Artifacts
+- **Design Specification:** `docs/superpowers/specs/2026-12-14-bom-system-design.md`
+- **KTA Spec Catalogs & Compatibility Model:** `docs/spec-catalog/`
+  - `KTA_Catalog_Analysis.md` (2,781 active items across 8 harness groups + 2,122 cut-wire variants on `old.kta-endustri.com.tr`)
+  - `cable_spec_catalog_v1.json`, `terminal_spec_catalog_v1.json`, `connector_spec_catalog_v1.json`
+  - `Cross_Spec_Compatibility_Model.md` (Rule Sets A: Cable↔Terminal, B: Terminal↔Connector, C: Cable↔IDC, D: Cable/Ferrule↔Screw/Push-In Block)
+- **Phased Implementation Plans:** `docs/superpowers/plans/`
+  - `2026-12-14-phase1-foundation-and-specs.md`
+  - `2026-12-14-phase2-bom-build-and-generator.md`
+  - `2026-12-14-phase3-diagram-and-vue-ui.md`
 
-
-## Recent Decisions
-- **Standalone App**: The application will be a standalone Frappe app, not embedded in ERPNext core, to allow for faster iteration and specific engineering logic.
-- **Vue Integration**: Vue 3 will be used for the complex drag-and-drop BOM creator UI, hosted within an ERPNext Page.
-- **Graphviz**: WireViz-inspired diagrams will be generated using server-side Graphviz (`dot`).
-
-## Pending Issues / Decisions
-- Finalizing the naming series strategy for BOM Builds.
-- Defining the exact triggers for revision hashing.
-- Mapping out the "Accessory Spec" and Rules Engine for v2.
+## Locked Decisions
+- **Standalone App:** `bom_system_design` (clean unprefixed DocTypes), target verification site `old.kta-endustri.com.tr`.
+- **Roles:** `BOM Engineering` (create/edit/release/clone), `BOM Production` (read-only), `System Manager`.
+- **Compatibility Architecture:** Canonical `Contact System` master bridges `Connector Spec` and `Terminal Spec`; `Cable Specification` tracks `AWG`, `mm²`, `outer_diameter_mm`, `temp_class_c`, and 1-core `single_core_color`; `BOM Build Connection` supports `crimp_group_id` for Doppel double-crimp validation & BOM counting.
+- **Lifecycle & Output:** `{target_item}-R01` naming, SHA-256 canonical hash, immutable `Released` builds with auto-archive, ERPNext Draft BOM + optional `bom_system_design_before_bom_save` hook, WireViz-style Graphviz DOT/SVG/PNG (graceful fallback when `dot` binary is absent), Vite + Vue 3 Desk Page (`bom-creator`).

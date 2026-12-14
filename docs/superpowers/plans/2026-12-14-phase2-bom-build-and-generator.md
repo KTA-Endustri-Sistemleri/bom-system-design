@@ -24,9 +24,10 @@
 
 1. `BOM Build` autonaming must increment from `max(existing revisions) + 1` for `target_item` even if earlier revisions were deleted or archived (`Task 1: test_autoname_increments_from_max_revision`).
 2. Reusing the same `(via_cable, via_core)` with the same non-empty `net_id` must be allowed, while empty or differing `net_id` must raise `DUPLICATE_CORE_CONFLICT` (`Task 2: test_duplicate_core_allows_same_net_blocks_empty_or_different_net`).
-3. Canonical SHA-256 hash must be invariant to `nodes`/`connections` row order, `overrides_json` key order/whitespace, and `notes`, while changing on any engineering edit (`Task 3: test_hash_is_order_and_notes_invariant_but_sensitive_to_design_changes`).
-4. ERPNext BOM generator must convert `length_m` to `Item.stock_uom` (`Meter`/`Centimeter`/`Millimeter`/UOM conversion table), update an existing Draft BOM idempotently, and create a new Draft BOM if the prior BOM was Submitted (`Task 4: test_generate_bom_uom_conversion_and_idempotency`).
+3. Canonical SHA-256 hash must be invariant to `nodes`/`connections` row order, `overrides_json` key order/whitespace, and `notes`, while changing on any engineering edit (including `crimp_group_id`) (`Task 3: test_hash_is_order_and_notes_invariant_but_sensitive_to_design_changes`).
+4. ERPNext BOM generator must convert `length_m` to `Item.stock_uom` (`Meter`/`Centimeter`/`Millimeter`/UOM conversion table), count a Doppel double-crimp group (`crimp_group_id`) as 1 shared terminal, update an existing Draft BOM idempotently, and create a new Draft BOM if the prior BOM was Submitted (`Task 4: test_generate_bom_uom_conversion_and_idempotency`).
 5. `Released` and `Archived` builds must block all edits and deletes; releasing `R02` must auto-archive `R01`; shrinking `core_count` or changing `color_standard` on a `Cable Specification` used in a `Released` `BOM Build` must be blocked (`Task 5: test_released_immutability_auto_archive_and_cable_guard`).
+6. All 4 Cross-Spec Compatibility Rule Sets (`A` Cable↔Terminal incl. OD + thermal plating + Doppel, `B` Terminal↔Connector `Contact System` + gender + seal, `C` IDC Direct `RAST 5` forbidding terminals, `D` Screw/Push-In Block + Ferrule) must block invalid terminations cleanly (`Task 2: test_cross_spec_compatibility_4_sets_and_kta_scenarios`).
 
 ---
 
@@ -35,9 +36,9 @@
 | File | Responsibility |
 |---|---|
 | `bom_system_design/bom_system_design/doctype/bom_build_node/*` | Child table `BOM Build Node` (`node_id`, `role`, `item_code`, `qty`, `length_m`, `default_terminal_node`, `overrides_json`) |
-| `bom_system_design/bom_system_design/doctype/bom_build_connection/*` | Child table `BOM Build Connection` (`from_*`, `via_cable`, `via_core`, `to_*`, `signal_name`, `net_id`) |
+| `bom_system_design/bom_system_design/doctype/bom_build_connection/*` | Child table `BOM Build Connection` (`from_*`, `via_cable`, `via_core`, `to_*`, `signal_name`, `net_id`, `crimp_group_id`) |
 | `bom_system_design/bom_system_design/doctype/bom_build/*` | Parent `BOM Build` DocType, controller, and Desk form JS |
-| `bom_system_design/services/validation_engine.py` | `validate_bom_build` implementing all 11 error checks & 5 warning checks |
+| `bom_system_design/services/validation_engine.py` | `validate_bom_build` implementing core integrity + 4-set Cross-Spec compatibility rules & warnings |
 | `bom_system_design/services/hasher.py` | `build_canonical_payload` and `compute_build_hash` (SHA-256) |
 | `bom_system_design/services/bom_generator.py` | `derive_bom_items`, `convert_length_m_to_uom`, `generate_erpnext_bom` + optional hook |
 | `bom_system_design/services/build_lifecycle.py` | `release_bom_build`, `clone_bom_build`, `enforce_immutability` |
@@ -118,7 +119,7 @@ Expected: FAIL (`DocType BOM Build not found`).
 
 - [ ] **Step 3: Create the 3 DocTypes and `BOMBuild` autonaming + field-sync helpers**
 
-- Implement exact fields from spec Section 7.5 and role permissions (`System Manager`, `BOM Engineering`, `BOM Production`).
+- Implement exact fields from spec Section 7.5 (including optional `crimp_group_id` on `BOM Build Connection`) and role permissions (`System Manager`, `BOM Engineering`, `BOM Production`).
 - `BOMBuild.autoname()`: query `frappe.get_all("BOM Build", filters={"target_item": self.target_item}, pluck="revision")`, extract integer suffixes matching `^R(\d+)$`, assign `R{max_rev + 1:02d}` when `self.revision` is empty, and set `self.name = f"{self.target_item}-{self.revision}"`.
 - Sync `BOM Build Node.length_m` / `default_terminal_node` ↔ `overrides_json` cleanly during `before_validate`, and populate read-only `from_label`, `to_label`, `via_core_label` from resolved specs.
 
@@ -162,6 +163,12 @@ Create `bom_system_design/tests/test_validation_engine.py` covering all 11 error
 - `test_dual_terminal_gauge_validation` (`GAUGE_INCOMPATIBLE` for both `from_terminal`/`to_terminal` and standalone terminal node)
 - `test_cable_length_warning_in_draft_error_in_strict` (`INVALID_CABLE_LENGTH`)
 - `test_warnings_unused_node_duplicate_pin_and_missing_terminal` (`UNUSED_NODE`, `DUPLICATE_PIN_TERMINATION`, `MISSING_CONNECTOR_TERMINAL`)
+- `test_cross_spec_compatibility_4_sets_and_kta_scenarios`: verifies the 5 worked KTA scenarios from `Cross_Spec_Compatibility_Model.md`:
+  1. `UL-1569 AWG24` + `Micro-Fit 3.0 Au` + `Micro-Fit 3.0 HSG` → valid
+  2. `2× UL-1569 AWG22` (`0.326 mm²` each) sharing `crimp_group_id="D1"` on `RSB 7900` (`0.5–1.5 mm²`, `double_crimp_allowed=1`) → valid (`0.652 mm²` sum), whereas `double_crimp_allowed=0` raises `DOUBLE_CRIMP_NOT_ALLOWED`
+  3. `H05V2-K 0.75 mm²` (`OD 2.45 mm`) + `RAST 5 IDC` (`IDC_Direct`) without terminal → valid; assigning a terminal raises `IDC_FORBIDS_TERMINAL`; exceeding `IDC` OD/gauge raises `IDC_OD_OUT_OF_RANGE` / `IDC_GAUGE_INCOMPATIBLE`
+  4. `SIF 180°C` (`0.75 mm²`, `OD 2.45 mm`) + `Sn Micro-Fit 3.0` (`max_od 1.85 mm`, `max_temp 105°C`) → raises `GAUGE_INCOMPATIBLE`, `OD_OUT_OF_RANGE`, `THERMAL_PLATING_MISMATCH`; wrong `contact_system` / `gender` / `sealed` raises `CONTACT_SYSTEM_MISMATCH` / `CAVITY_GENDER_MISMATCH` / `UNSEALED_TERMINAL_IN_SEALED_HOUSING`
+  5. `H05V2-K 0.75 mm² GNYE` + `Ferrule` on `Phoenix PT 2.5 PE` (`Push_In_Spring`) → valid; assigning `housing_contact` raises `BLOCK_TERMINAL_FORBIDDEN`; bare stranded wire emits `PUSHIN_FERRULE_RECOMMENDED`; non-`GNYE` on `PE` block emits `PE_COLOR_WARNING`
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -170,13 +177,13 @@ Expected: FAIL (`ModuleNotFoundError: No module named 'bom_system_design.service
 
 - [ ] **Step 3: Implement `validation_engine.py` and wire into `BOMBuild.validate()`**
 
-- Implement `validate_bom_build(doc, strict_for_release: bool = False) -> dict` checking all 11 error codes and 5 warning codes per spec Section 8.4 (note: `NC_PIN_CONNECTION` strips whitespace on both pin label and `nc_label_value`; `DUPLICATE_CORE_CONFLICT` skips `via_core == "SHIELD"` and permits multiple rows only when all share the same non-empty `net_id`).
+- Implement `validate_bom_build(doc, strict_for_release: bool = False) -> dict` checking all core integrity errors + all 4 Cross-Spec Compatibility Sets (A, B, C, D) and warnings per spec Section 8.4 (note: `NC_PIN_CONNECTION` strips whitespace on both pin label and `nc_label_value`; `DUPLICATE_CORE_CONFLICT` skips `via_core == "SHIELD"` and permits multiple rows only when all share the same non-empty `net_id`; Doppel `crimp_group_id` groups sum cross-sections when `double_crimp_allowed == 1`).
 - In `BOMBuild.validate()`: run `validate_bom_build(self, strict_for_release=False)`; if `errors` is non-empty, raise `frappe.ValidationError` summarizing all errors cleanly.
 
 - [ ] **Step 4: Run tests**
 
 Run: `bench --site old.kta-endustri.com.tr run-tests --app bom_system_design --module bom_system_design.tests.test_validation_engine`
-Expected: `Ran 8 tests ... OK`.
+Expected: `Ran 9 tests ... OK`.
 
 - [ ] **Step 5: Commit**
 
@@ -256,7 +263,7 @@ Expected: FAIL (`ModuleNotFoundError: No module named 'bom_system_design.service
 
 - [ ] **Step 3: Implement `hasher.py`, wire `build_hash` in `BOMBuild.validate()` & `DUPLICATE_BUILD_HASH` in `validation_engine.py`**
 
-- Use canonical JSON (`sort_keys=True, separators=(",", ":"), ensure_ascii=False`) over `target_item`, sorted `nodes`, and sorted `connections` per spec Section 8.5.
+- Use canonical JSON (`sort_keys=True, separators=(",", ":"), ensure_ascii=False`) over `target_item`, sorted `nodes`, and sorted `connections` (including `crimp_group_id`) per spec Section 8.5.
 - Update `BOMBuild.validate()` to set `self.build_hash = compute_build_hash(self)`.
 - Update `validation_engine.py` to emit `DUPLICATE_BUILD_HASH` warning if another `BOM Build` for the same `target_item` already has `build_hash == current_hash`.
 
@@ -291,8 +298,9 @@ git commit -m "feat: add canonical SHA-256 build hasher and duplicate hash warni
 - [ ] **Step 1: Write the failing tests**
 
 - `test_generate_bom_derives_connectors_cables_terminals_and_heatshrink`: build with 2 Connectors, 1 Cable (`length_m=1.5`), 1 Connector-contact Terminal (`from_terminal`/`to_terminal` across 2 connections => 4 ends × `per_end_qty=1`), `heatshrink_required=1` => asserts ERPNext Draft `BOM` (`docstatus=0`), exact item quantities (including `heatshrink_item` qty `4`), and `BOM Build.generated_bom` link.
+- `test_generate_bom_counts_doppel_group_as_single_terminal`: 2 connections sharing `(from_node, from_pin, from_terminal, crimp_group_id="DG1")` produce **1** physical terminal instead of 2.
 - `test_generate_bom_uom_conversion_and_idempotency`: Cable with `stock_uom='Centimeter'` and `length_m=2.0` => BOM qty `200.0`; second run updates same BOM (`created=False`, zero duplicates); submitting BOM (`docstatus=1`) and re-running creates a new Draft BOM (`created=True`).
-- `test_before_bom_save_adapter_hook_is_invoked`: monkeypatches `frappe.get_hooks` for `bom_system_design_before_bom_save` and asserts callback receives `(bom_doc, build_doc, derivation_context)`.
+- `test_before_bom_save_adapter_hook_is_invoked`: monkeypatches `frappe.get_hooks` for `bom_system_design_before_bom_save` and asserts callback receives `(bom_doc, build_doc, derivation_context)` including `strip_length_mm` metadata.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -303,13 +311,13 @@ Expected: FAIL (`ModuleNotFoundError: No module named 'bom_system_design.service
 
 - Validate `validate_bom_build(build_doc, strict_for_release=True)` first; raise `frappe.ValidationError` if any errors.
 - Implement `convert_length_m_to_uom` (`Meter`/`m`/`Metre` -> 1x, `Centimeter`/`cm` -> 100x, `Millimeter`/`mm` -> 1000x, else lookup `Item.uoms` conversion relative to Meter, fallback 1x + warning).
-- Aggregate Connectors, Cables, dual Terminals (`from_terminal`/`to_terminal` × `per_end_qty`, standalone Terminal nodes × `per_connection_qty`, unreferenced Terminal node fallback `node.qty` with warning), and `heatshrink_item` when `heatshrink_required == 1`.
-- Reuse existing `generated_bom` when `docstatus == 0`, otherwise insert new Draft `BOM` (`docstatus = 0`, `quantity = 1`), invoke `frappe.get_hooks("bom_system_design_before_bom_save")`, save `BOM`, and update `BOM Build.generated_bom` via `db_set`.
+- Aggregate Connectors, Cables, dual Terminals (deduplicating `(node, pin, terminal, crimp_group_id)` so Doppel counts 1 terminal × `per_end_qty`, standalone Terminal nodes × `per_connection_qty`, unreferenced Terminal node fallback `node.qty` with warning), and `heatshrink_item` when `heatshrink_required == 1`.
+- Reuse existing `generated_bom` when `docstatus == 0`, otherwise insert new Draft `BOM` (`docstatus = 0`, `quantity = 1`), invoke `frappe.get_hooks("bom_system_design_before_bom_save")` with `strip_length_mm` in `derivation_context`, save `BOM`, and update `BOM Build.generated_bom` via `db_set`.
 
 - [ ] **Step 4: Run tests**
 
 Run: `bench --site old.kta-endustri.com.tr run-tests --app bom_system_design --module bom_system_design.tests.test_bom_generator`
-Expected: `Ran 3 tests ... OK`.
+Expected: `Ran 4 tests ... OK`.
 
 - [ ] **Step 5: Commit**
 

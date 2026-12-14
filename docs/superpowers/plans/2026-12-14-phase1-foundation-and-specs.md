@@ -4,7 +4,7 @@
 
 **Goal:** Install `bom_system_design` on `old.kta-endustri.com.tr` with roles, Desk page skeleton, `Item` spec linking, `Connector Spec`, `Terminal Spec`, the 9-DocType rule-driven Cable Configurator + core auto-generator + idempotent seed importer, and Spec/Cable APIs (M0 + M1, Issues #11–#18).
 
-**Architecture:** All domain logic lives in pure Python service modules under `bom_system_design/services/` invoked by Frappe DocType controllers (`validate`, `on_update`, `on_trash`) and whitelisted endpoints under `bom_system_design/api/`. Master options, color sequences, and constraint rules are loaded idempotently from `docs/Cable Norms/cable_seed_dataset_v0_1.json` via `after_install` and CLI execution, while `Cable Rule` lookups are cached in Frappe Redis cache.
+**Architecture:** All domain logic lives in pure Python service modules under `bom_system_design/services/` invoked by Frappe DocType controllers (`validate`, `on_update`, `on_trash`) and whitelisted endpoints under `bom_system_design/api/`. Master options, color sequences, constraint rules, `Contact System` master records, and KTA cable series (`UL_1569`, `H05V2_K`, `SIF`, `FEP_200`, `LIYW`, etc.) are loaded idempotently from `docs/Cable Norms/cable_seed_dataset_v0_1.json` and `docs/spec-catalog/{cable_spec_catalog_v1.json,terminal_spec_catalog_v1.json}` via `after_install` and CLI execution, while `Cable Rule` lookups are cached in Frappe Redis cache.
 
 **Tech Stack:** Frappe Framework `15.121.1`, ERPNext `15.125.0`, MariaDB, Python `3.12` (tabs indentation, Ruff `line-length = 110`), Redis cache.
 
@@ -14,7 +14,7 @@
 
 - Platform: Frappe `15.121.1`, ERPNext `15.125.0`, MariaDB, Python `>=3.10` (`3.12`), Ruff `indent-style = "tab"`, `line-length = 110`.
 - App & module name: `bom_system_design` (repo branch: `develop`), installed and verified on `old.kta-endustri.com.tr` without modifying existing `Item`, `BOM`, or `erpnextkta` data.
-- Clean unprefixed DocType names (`Connector Spec`, `Connector Pin Label`, `Terminal Spec`, `Cable Standard`, `Cable Series`, `Cable Property Option`, `Cable Rule`, `Cable Rule Allowed Value`, `Cable Color`, `Color Standard`, `Color Sequence`, `Color Sequence Row`, `Cable Specification`, `Cable Core`).
+- Clean unprefixed DocType names (`Contact System`, `Connector Spec`, `Connector Pin Label`, `Connector Contact System`, `Terminal Spec`, `Cable Standard`, `Cable Series`, `Cable Property Option`, `Cable Rule`, `Cable Rule Allowed Value`, `Cable Color`, `Color Standard`, `Color Sequence`, `Color Sequence Row`, `Cable Specification`, `Cable Core`).
 - Roles: `BOM Engineering` (Read/Write/Create), `BOM Production` (Read only), `System Manager` (CRUD+Delete).
 - Conventional Commits required (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 - Tests run via `bench --site old.kta-endustri.com.tr run-tests --app bom_system_design --module <dotted.test.module>`.
@@ -25,7 +25,8 @@
 2. `Connector Spec` pin label gaps (`[1, 3]` for `pin_count=2`) or duplicate pin numbers must be blocked, and `nc_label_value` comparison must normalize leading/trailing whitespace (`Task 3: test_connector_spec_rejects_gaps_and_duplicates`).
 3. Conflicting multi-rule intersection in `Cable Rule` (empty intersection) must report `conflict: True` in `evaluate_constraints` and block saving `Cable Specification` rather than falling back to unrestricted (`Task 5: test_conflicting_rules_block_save_with_conflict`).
 4. Running `import_cable_seed()` multiple times must be strictly idempotent (zero duplicates) and must clear the `Cable Rule` Redis cache so new rules apply immediately (`Task 6: test_seed_import_is_idempotent_and_clears_cache`).
-5. Core auto-generation with `core_count=1` on `UL_GENERAL` (smallest sequence is `2`) must slice 1 core cleanly; regenerating must preserve existing `pair_id`/`core_function`; an unknown/short sequence (non-`BLACK_NUMBERED`) must set `generation_status = "Manual Required"` without crashing (`Task 5: test_core_generation_fallback_preserves_metadata_and_handles_missing_sequence`).
+5. Core auto-generation with `core_count=1` on `UL_GENERAL` (smallest sequence is `2`) must slice 1 core cleanly, while `core_count=1` with `single_core_color` set must generate 1 `Cable Core` directly without requiring a `Color Sequence`; regenerating must preserve existing `pair_id`/`core_function`; an unknown/short multi-core sequence (non-`BLACK_NUMBERED`) must set `generation_status = "Manual Required"` without crashing (`Task 5: test_core_generation_fallback_preserves_metadata_and_handles_missing_sequence`).
+6. `Terminal Spec` OD range (`0 < min_od_mm <= max_od_mm`), `plating` default `max_temp_c` (`Sn=125`, `Ni=250`), and `Connector Spec` `IDC_Direct`/`Screw_Clamp`/`Push_In_Spring` gauge/OD bounds must validate cleanly (`Task 3: test_terminal_spec_od_and_plating_defaults`).
 
 ---
 
@@ -42,9 +43,10 @@
 | `bom_system_design/services/spec_resolver.py` | `Item` ↔ Spec bi-directional sync, `get_item_spec_dict`, `search_spec_items` |
 | `bom_system_design/services/cable_rules.py` | Cached `Cable Rule` Constraint Solver and `Cable Specification` validation |
 | `bom_system_design/services/cable_cores.py` | Color sequence resolution, in-place `Cable Core` generation, Released build guard |
-| `bom_system_design/services/seed_importer.py` | Idempotent importer for `docs/Cable Norms/cable_seed_dataset_v0_1.json` |
-| `bom_system_design/api/{__init__,specs,cable}.py` | Whitelisted APIs `get_item_spec`, `search_items`, `evaluate_cable_constraints`, `regenerate_cable_cores` |
-| `bom_system_design/bom_system_design/doctype/connector_*` | `Connector Spec` + `Connector Pin Label` DocTypes, controller, form JS |
+| `bom_system_design/services/seed_importer.py` | Idempotent importer for `cable_seed_dataset_v0_1.json` and `docs/spec-catalog/` (`Contact System` + KTA series) |
+| `bom_system_design/api/{__init__,specs,cable}.py` | Whitelisted APIs `get_item_spec`, `search_items`, `get_compatible_terminals`, `evaluate_cable_constraints`, `regenerate_cable_cores` |
+| `bom_system_design/bom_system_design/doctype/contact_system/*` | `Contact System` master DocType bridging `Connector Spec` and `Terminal Spec` |
+| `bom_system_design/bom_system_design/doctype/connector_*` | `Connector Spec` + `Connector Pin Label` + `Connector Contact System` DocTypes, controller, form JS |
 | `bom_system_design/bom_system_design/doctype/terminal_spec/*` | `Terminal Spec` DocType and controller |
 | `bom_system_design/bom_system_design/doctype/cable_*`, `color_*` | 9 Cable Configurator DocTypes, controllers, and `cable_specification.js` |
 | `bom_system_design/tests/test_*.py` | Unit and integration tests for Tasks 1–7 |
@@ -221,9 +223,11 @@ git commit -m "feat: add Item BOM Spec custom fields and bi-directional sync"
 
 ---
 
-### Task 3: `Connector Spec` & `Terminal Spec` DocTypes and Validations (Issues #15, #17)
+### Task 3: `Contact System`, `Connector Spec` & `Terminal Spec` DocTypes and Validations (Issues #15, #17)
 
 **Files:**
+- Create: `bom_system_design/bom_system_design/doctype/contact_system/{__init__.py,contact_system.json,contact_system.py}`
+- Create: `bom_system_design/bom_system_design/doctype/connector_contact_system/{__init__.py,connector_contact_system.json,connector_contact_system.py}`
 - Create: `bom_system_design/bom_system_design/doctype/connector_pin_label/{__init__.py,connector_pin_label.json,connector_pin_label.py}`
 - Create: `bom_system_design/bom_system_design/doctype/connector_spec/{__init__.py,connector_spec.json,connector_spec.py,connector_spec.js}`
 - Create: `bom_system_design/bom_system_design/doctype/terminal_spec/{__init__.py,terminal_spec.json,terminal_spec.py}`
@@ -231,7 +235,7 @@ git commit -m "feat: add Item BOM Spec custom fields and bi-directional sync"
 
 **Interfaces:**
 - Consumes: `spec_resolver.sync_item_spec_link`, `spec_resolver.clear_item_spec_link`
-- Produces: DocTypes `Connector Spec` (child `Connector Pin Label`) and `Terminal Spec`; normalized `nc_label_value` default `"N/C"`.
+- Produces: DocTypes `Contact System` (`autoname: field:code`), `Connector Spec` (children `Connector Pin Label`, `Connector Contact System`) and `Terminal Spec`; normalized `nc_label_value` default `"N/C"`; `plating` thermal limit defaults (`Sn=125`, `Au=125`, `Ag=150`, `Ni=250`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -344,6 +348,40 @@ class TestConnectorAndTerminalSpec(FrappeTestCase):
 		item.reload()
 		self.assertEqual(item.bom_spec_role, "Terminal")
 		self.assertEqual(item.bom_spec_name, spec.name)
+
+	def test_terminal_spec_od_and_plating_defaults(self):
+		if not frappe.db.exists("Contact System", "FASTON_63_08"):
+			frappe.get_doc({"doctype": "Contact System", "code": "FASTON_63_08", "family": "Faston 250", "tab_or_pin_size": "6.3x0.8"}).insert(ignore_permissions=True)
+		item = _make_item("TERM-004")
+		spec = frappe.get_doc({
+			"doctype": "Terminal Spec",
+			"item": item.name,
+			"style": "Blade",
+			"terminal_type": "Crimp",
+			"material_color": "Steel/Ni",
+			"contact_system": "FASTON_63_08",
+			"role_scope": "housing_contact_or_standalone",
+			"gender": "Receptacle",
+			"min_gauge_mm2": 0.5,
+			"max_gauge_mm2": 1.0,
+			"min_od_mm": 1.8,
+			"max_od_mm": 3.0,
+			"plating": "Ni",
+			"double_crimp_allowed": 1,
+		}).insert(ignore_permissions=True)
+		self.assertEqual(spec.max_temp_c, 250)
+
+		bad_item = _make_item("TERM-005")
+		with self.assertRaises(frappe.ValidationError):
+			frappe.get_doc({
+				"doctype": "Terminal Spec",
+				"item": bad_item.name,
+				"style": "Blade",
+				"terminal_type": "Crimp",
+				"material_color": "Tin",
+				"min_od_mm": 3.0,
+				"max_od_mm": 1.5,
+			}).insert(ignore_permissions=True)
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -351,17 +389,19 @@ class TestConnectorAndTerminalSpec(FrappeTestCase):
 Run: `bench --site old.kta-endustri.com.tr run-tests --app bom_system_design --module bom_system_design.tests.test_connector_and_terminal_spec`
 Expected: FAIL (`DocType Connector Spec not found`).
 
-- [ ] **Step 3: Create `Connector Pin Label`, `Connector Spec`, and `Terminal Spec` DocTypes**
+- [ ] **Step 3: Create `Contact System`, `Connector Contact System`, `Connector Pin Label`, `Connector Spec`, and `Terminal Spec` DocTypes**
 
-1. `Connector Pin Label` (`istable: 1`): `pin_no` (`Int`, `reqd: 1`), `label` (`Data`, `reqd: 1`).
-2. `Connector Spec` (`autoname: "field:item"`, permissions for `System Manager`, `BOM Engineering`, `BOM Production`):
-   - Fields from spec Section 7.2 (`item`, `family`, `pin_count`, `pin_labels`, `gender`, `mounting`, `orientation`, `keying`, `pitch_mm`, `housing_part_number`, `contact_part_number`, `default_terminal_item`, `datasheet_url`, `drawing_file`, `rated_voltage_v`, `rated_current_a`, `ip_rating`, `nc_label_value`).
-   - `validate()`: normalize `nc_label_value = (self.nc_label_value or "N/C").strip() or "N/C"`, enforce `pin_count > 0`, `len(pin_labels) == pin_count`, and `{row.pin_no for row in pin_labels} == set(range(1, pin_count + 1))`.
+1. `Contact System` (`autoname: "field:code"`): `code`, `family`, `tab_or_pin_size`, `pitch_mm`, `notes` (permissions: `System Manager`, `BOM Engineering`, `BOM Production`).
+2. `Connector Pin Label` (`istable: 1`): `pin_no` (`Int`, `reqd: 1`), `label` (`Data`, `reqd: 1`).
+3. `Connector Contact System` (`istable: 1`): `contact_system` (`Link -> Contact System`, `reqd: 1`), `tab_or_pin_size` (`Data`), `pin_range` (`Data`).
+4. `Connector Spec` (`autoname: "field:item"`, permissions for `System Manager`, `BOM Engineering`, `BOM Production`):
+   - All fields from spec Section 7.2 including `sub_role`, `termination_mode`, `accepted_contact_systems`, `cavity_gender`, `sealed`, `requires_tpa`, `requires_wire_seal`, `accepts_bare_wire`, `accepts_ferrule`, `ferrule_recommended_for_stranded`, `direct_min_gauge_mm2`, `direct_max_gauge_mm2`, `ferrule_max_gauge_mm2`, `idc_min_od_mm`, `idc_max_od_mm`, `compatible_bridge_pitch_mm`, `compatible_end_cover`, `terminal_block_function`.
+   - `validate()`: normalize `nc_label_value = (self.nc_label_value or "N/C").strip() or "N/C"`, enforce `pin_count > 0`, `len(pin_labels) == pin_count`, `{row.pin_no for row in pin_labels} == set(range(1, pin_count + 1))`, and valid `direct_min/max_gauge_mm2` & `idc_min/max_od_mm` ranges (`0 < min <= max` when both set).
    - `on_update()` / `on_trash()`: call `sync_item_spec_link(self.item, "Connector", self.name)` / `clear_item_spec_link(self.item, self.name)`.
    - `connector_spec.js`: add `set_query` on `default_terminal_item` (`{"bom_spec_role": "Terminal"}`) and a form button `"Generate Pin Rows"` that populates `1..pin_count` rows without overwriting existing labels.
-3. `Terminal Spec` (`autoname: "field:item"`, same role permissions):
-   - Fields from spec Section 7.3 (`item`, `style`, `terminal_type`, `material_color`, `compatible_roles`, `min_gauge_mm2`, `max_gauge_mm2`, `insulated`, `insulation_color`, `crimp_type`, `heatshrink_required`, `heatshrink_item`, `recommended_tool`, `part_number`, `datasheet_url`, `per_connection_qty`, `per_end_qty`).
-   - `validate()`: enforce non-negative gauges, `min_gauge_mm2 <= max_gauge_mm2` when both > 0 or set, `heatshrink_item` required when `heatshrink_required == 1`, and `per_connection_qty > 0`, `per_end_qty > 0`.
+5. `Terminal Spec` (`autoname: "field:item"`, same role permissions):
+   - All fields from spec Section 7.3 including `contact_system`, `role_scope`, `gender`, `tab_or_pin_size`, `sealed`, `min_od_mm`, `max_od_mm`, `plating`, `max_temp_c`, `strip_length_mm`, `double_crimp_allowed`.
+   - `validate()`: enforce non-negative gauges & OD, `min_gauge_mm2 <= max_gauge_mm2`, `min_od_mm <= max_od_mm`, auto-default `max_temp_c` from `plating` (`Sn=125`, `Au=125`, `Ag=150`, `Ni=250`) when blank, `heatshrink_item` required when `heatshrink_required == 1`, and `per_connection_qty > 0`, `per_end_qty > 0`.
    - `on_update()` / `on_trash()`: call `sync_item_spec_link` / `clear_item_spec_link`.
 
 - [ ] **Step 4: Migrate and run tests**
@@ -371,13 +411,13 @@ Run:
 bench --site old.kta-endustri.com.tr migrate
 bench --site old.kta-endustri.com.tr run-tests --app bom_system_design --module bom_system_design.tests.test_connector_and_terminal_spec
 ```
-Expected: `Ran 6 tests ... OK`.
+Expected: `Ran 7 tests ... OK`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add bom_system_design/bom_system_design/doctype/connector_pin_label bom_system_design/bom_system_design/doctype/connector_spec bom_system_design/bom_system_design/doctype/terminal_spec bom_system_design/tests/test_connector_and_terminal_spec.py
-git commit -m "feat: add Connector Spec and Terminal Spec doctypes with validations"
+git add bom_system_design/bom_system_design/doctype/contact_system bom_system_design/bom_system_design/doctype/connector_contact_system bom_system_design/bom_system_design/doctype/connector_pin_label bom_system_design/bom_system_design/doctype/connector_spec bom_system_design/bom_system_design/doctype/terminal_spec bom_system_design/tests/test_connector_and_terminal_spec.py
+git commit -m "feat: add Contact System, Connector Spec, and Terminal Spec doctypes"
 ```
 
 ---
@@ -624,6 +664,25 @@ class TestCableConfigurator(FrappeTestCase):
 		spec.color_standard = "CS_NO_SEQ"
 		spec.save(ignore_permissions=True)
 		self.assertEqual(spec.generation_status, "Manual Required")
+
+		# 3) Single-core wire with single_core_color generates 1 core directly without needing a Color Sequence
+		single_item = _make_item("CBL-CORE-SINGLE")
+		single_spec = frappe.get_doc({
+			"doctype": "Cable Specification",
+			"item": single_item.name,
+			"standard": "STD_A",
+			"series": "SER_A2",
+			"cable_structure": "single_core",
+			"core_count": "core_count:1",
+			"cross_section": "cross_section_mm2:0.5",
+			"awg_size": "20",
+			"outer_diameter_mm": 1.80,
+			"color_standard": "CS_NO_SEQ",
+			"single_core_color": "BK",
+		}).insert(ignore_permissions=True)
+		self.assertEqual(single_spec.generation_status, "Generated")
+		self.assertEqual(len(single_spec.cores), 1)
+		self.assertEqual(single_spec.cores[0].color, "BK")
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -638,9 +697,9 @@ Expected: FAIL (`cable_rules` / `Cable Specification` not found).
    - `evaluate_constraints(selections)`: intersect `allowed_values` sets per `target_property`; if intersection empty -> `conflict=True, allowed=[], locked=False`; if single value remains (or `is_locking_rule` and 1 allowed) -> `locked=True, auto_value=val`.
    - `validate_cable_spec(doc)`: reject any `conflict`, reject any selected field not in `allowed`, reject `series.standard != standard`, and enforce pairing (`pair` -> even `core_count_int`, `quad` -> `% 4 == 0`, plus matching `pair_id` group sizes when `pair_id` is populated).
 2. `services/cable_cores.py`:
-   - `resolve_color_sequence(color_standard, core_count_int)`: (1) exact `Color Sequence` `(color_standard, core_count_int)`, (2) if `color_standard == "BLACK_NUMBERED"` generate `1..N` `{color: "BK", marking: str(n)}`, (3) smallest `Color Sequence` for `color_standard` with `core_count >= core_count_int` sliced to `N`, (4) `None`.
+   - `resolve_color_sequence(color_standard, core_count_int, single_core_color=None, single_core_stripe=None)`: (0) if `core_count_int == 1` and `single_core_color` set -> `[{"order_index": 1, "color": single_core_color, "stripe": single_core_stripe}]`, (1) exact `Color Sequence` `(color_standard, core_count_int)`, (2) if `color_standard == "BLACK_NUMBERED"` generate `1..N` `{color: "BK", marking: str(n)}`, (3) smallest `Color Sequence` for `color_standard` with `core_count >= core_count_int` sliced to `N`, (4) `None`.
    - `sync_cable_cores(doc, force=False)`: check `is_cable_used_in_released_build(doc.item)` before shrinking `core_count_int` or changing `color_standard` (raise `frappe.ValidationError` if protected). Update `cores` in-place keyed by `core_no` preserving `pair_id`, `core_function`, `group_shield`; set `generation_status = "Generated"` or `"Manual Required"`.
-3. `Cable Core` (`istable: 1`) + `Cable Specification` (`autoname: "field:item"`): all fields from spec Section 7.4.8, `on_update`/`on_trash` Item spec sync, and `cable_specification.js` (`set_query`, auto-fill/read-only lock on `evaluate_cable_constraints`, `"Regenerate Cores"` button).
+3. `Cable Core` (`istable: 1`) + `Cable Specification` (`autoname: "field:item"`): all fields from spec Section 7.4.8 (including `cable_structure`, `awg_size`, `outer_diameter_mm`, `single_core_color`, `single_core_stripe`), `on_update`/`on_trash` Item spec sync, and `cable_specification.js` (`set_query`, auto-fill/read-only lock on `evaluate_cable_constraints`, `"Regenerate Cores"` button).
 
 - [ ] **Step 4: Migrate and run tests**
 
@@ -669,7 +728,7 @@ git commit -m "feat: add Cable Specification, Constraint Solver, and Core auto-g
 - Modify: `bom_system_design/hooks.py`
 
 **Interfaces:**
-- Consumes: `docs/Cable Norms/cable_seed_dataset_v0_1.json`, `cable_rules.clear_rules_cache()`
+- Consumes: `docs/Cable Norms/cable_seed_dataset_v0_1.json`, `docs/spec-catalog/cable_spec_catalog_v1.json`, `docs/spec-catalog/terminal_spec_catalog_v1.json`, `cable_rules.clear_rules_cache()`
 - Produces: `import_cable_seed(seed_path: str | None = None, import_sample_items: bool = False) -> dict[str, int]`
 
 - [ ] **Step 1: Write the failing tests**
@@ -684,14 +743,19 @@ class TestSeedImporter(FrappeTestCase):
 	def test_seed_import_loads_all_expected_counts(self):
 		from bom_system_design.services.seed_importer import import_cable_seed
 		summary = import_cable_seed()
-		self.assertEqual(summary["cable_standards"], 9)
-		self.assertEqual(summary["cable_series"], 32)
+		self.assertGreaterEqual(summary["cable_standards"], 10)
+		self.assertGreaterEqual(summary["cable_series"], 32)
 		self.assertEqual(summary["colors"], 13)
 		self.assertEqual(summary["color_standards"], 5)
 		self.assertEqual(summary["color_sequences"], 17)
 		self.assertEqual(summary["rules"], 29)
-		self.assertGreaterEqual(frappe.db.count("Cable Standard"), 9)
+		self.assertEqual(summary["contact_systems"], 32)
+		self.assertTrue(frappe.db.exists("Cable Series", "UL_1569"))
+		self.assertTrue(frappe.db.exists("Cable Series", "SIF"))
+		self.assertTrue(frappe.db.exists("Contact System", "MOLEX_MICROFIT_30"))
+		self.assertGreaterEqual(frappe.db.count("Cable Standard"), 10)
 		self.assertGreaterEqual(frappe.db.count("Cable Rule"), 29)
+		self.assertGreaterEqual(frappe.db.count("Contact System"), 32)
 
 	def test_seed_import_is_idempotent_and_clears_cache(self):
 		from bom_system_design.services.cable_rules import CACHE_KEY, evaluate_constraints
@@ -699,10 +763,12 @@ class TestSeedImporter(FrappeTestCase):
 		import_cable_seed()
 		before_rules = frappe.db.count("Cable Rule")
 		before_opts = frappe.db.count("Cable Property Option")
+		before_csys = frappe.db.count("Contact System")
 		frappe.cache().set_value(CACHE_KEY, [{"stale": True}])
 		import_cable_seed()
 		self.assertEqual(frappe.db.count("Cable Rule"), before_rules)
 		self.assertEqual(frappe.db.count("Cable Property Option"), before_opts)
+		self.assertEqual(frappe.db.count("Contact System"), before_csys)
 		self.assertIsNone(frappe.cache().get_value(CACHE_KEY))
 		res = evaluate_constraints({"standard": "UL"})
 		self.assertIn("AWM_2464", res["series"]["allowed"])
@@ -723,8 +789,8 @@ Expected: FAIL (`ModuleNotFoundError: No module named 'bom_system_design.service
 
 - [ ] **Step 3: Implement `seed_importer.py`, `install.py`, and wire `hooks.py`**
 
-1. `seed_importer.py`: parse JSON in exact dependency order:
-   `cable_standards` → `cable_series` → `property_options` → `colors` → `color_standards` → `color_sequences` → `rules` (using deterministic rule code/key in `notes` or lookup by `(parent_property, parent_value, target_property, is_locking_rule)` so re-running updates existing rules cleanly without duplicates). Call `clear_rules_cache()` at the end.
+1. `seed_importer.py`: parse `docs/Cable Norms/cable_seed_dataset_v0_1.json` + `docs/spec-catalog/{cable_spec_catalog_v1.json, terminal_spec_catalog_v1.json}` in exact dependency order:
+   `cable_standards` (incl. `EN_50525`) → `cable_series` (incl. `UL_1569`, `H05V2_K`, `SIF`, `FEP_200`, `LIYW`, `YSLY_JZ` etc.) → `property_options` → `colors` → `color_standards` → `color_sequences` → `rules` → `contact_systems` (32 canonical `Contact System` docs). Call `clear_rules_cache()` at the end.
 2. `install.py`: define `after_install()` calling `import_cable_seed(import_sample_items=False)`.
 3. `hooks.py`: set `after_install = "bom_system_design.install.after_install"`.
 
@@ -759,6 +825,7 @@ git commit -m "feat: add idempotent cable seed importer and after_install hook"
 - Produces in `bom_system_design/api/specs.py`:
   - `get_item_spec(item_code: str) -> dict` (`{item_code, item_name, stock_uom, role, spec_doctype, spec}`)
   - `search_items(role: str | None = None, query: str = "", limit: int = 20) -> list[dict]` (`[{item_code, item_name, stock_uom, bom_spec_role, bom_spec_name, summary}]`)
+  - `get_compatible_terminals(connector_item: str, cable_item: str | None = None) -> dict` (`{"termination_mode": str, "compatible_items": list[dict]}`)
 - Produces in `bom_system_design/api/cable.py`:
   - `evaluate_cable_constraints(selections: dict | str) -> dict` (`{constraints: ...}`)
   - `regenerate_cable_cores(cable_spec_name: str) -> dict` (`{generation_status, core_count, cores}`)
@@ -825,6 +892,23 @@ class TestPhase1APIs(FrappeTestCase):
 		from bom_system_design.api.cable import evaluate_cable_constraints, regenerate_cable_cores
 		res = evaluate_cable_constraints('{"standard": "UL"}')
 		self.assertIn("AWM_2464", res["constraints"]["series"]["allowed"])
+
+	def test_get_compatible_terminals_filters_by_mode_and_contact_system(self):
+		from bom_system_design.api.specs import get_compatible_terminals
+		# Crimp_Terminal connector accepts matching contact_system & cavity_gender; IDC_Direct returns empty compatible_items
+		idc = _make_item("API-IDC-1")
+		frappe.get_doc({
+			"doctype": "Connector Spec",
+			"item": idc.name,
+			"family": "RAST 5",
+			"sub_role": "IDC_Direct",
+			"termination_mode": "IDC_Direct",
+			"pin_count": 2,
+			"pin_labels": [{"pin_no": 1, "label": "L"}, {"pin_no": 2, "label": "N"}],
+		}).insert(ignore_permissions=True)
+		res = get_compatible_terminals(idc.name)
+		self.assertEqual(res["termination_mode"], "IDC_Direct")
+		self.assertEqual(res["compatible_items"], [])
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -836,6 +920,7 @@ Expected: FAIL (`ModuleNotFoundError: No module named 'bom_system_design.api.spe
 
 - Check explicit role/DocType permissions (`frappe.has_permission(..., "read")` for read endpoints; `frappe.only_for(["System Manager", "BOM Engineering"])` or DocType `"write"` check for `regenerate_cable_cores`).
 - Never return specs for an `Item` the user lacks `Item` read permission on.
+- `get_compatible_terminals(connector_item, cable_item=None)`: returns `compatible_items = []` for `IDC_Direct`, filters `Terminal Spec` to `role_scope == "ferrule"` for `Screw_Clamp`/`Push_In_Spring`, and filters by `accepted_contact_systems` + `cavity_gender` (plus cable gauge/OD/temp when `cable_item` is given) for `Crimp_Terminal`.
 
 - [ ] **Step 4: Run full Phase 1 verification & linter**
 
